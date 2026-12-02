@@ -5,10 +5,10 @@
 Summary: 	Web Based LDAP Administration Program 
 Name:		gosa
 Version: 	2.5.14
-Release:	11
+Release:	12
 License: 	GPL
 Group: 		System/Configuration/Other
-URL: 		https://gosa.gonicus.de
+URL: 		https://github.com/gosa-project/gosa-core
 Source: 	ftp://oss.GONICUS.de/pub/gosa/beta/%{name}-%{version}.tar.bz2
 Source1:	gosa.conf.mdv
 Source2:	README.urpmi
