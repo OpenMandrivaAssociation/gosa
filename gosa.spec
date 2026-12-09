@@ -1,26 +1,24 @@
-%define apacheuser apache 
-%define apachegroup apache 
-%define oleversion 0.0.0
+%define apacheuser apache
+%define apachegroup apache
 
-Summary: 	Web Based LDAP Administration Program 
+Summary:	Web Based LDAP Administration Program
 Name:		gosa
-Version: 	2.5.14
-Release:	12
-License: 	GPL
-Group: 		System/Configuration/Other
-URL: 		https://github.com/gosa-project/gosa-core
-Source: 	ftp://oss.GONICUS.de/pub/gosa/beta/%{name}-%{version}.tar.bz2
+Version:	2.8~git20230203.10abe45
+Release:	1
+License:	GPL
+Group:		System/Configuration/Other
+URL:		https://github.com/gosa-project/gosa-core
+# https://snapshot.debian.org/file/d1f7fd037e9763cf86c9c5c611501ee8156b0208
+Source0:	gosa-%{version}.tar.xz
 Source1:	gosa.conf.mdv
 Source2:	README.urpmi
-# http://www.bettina-attack.de/jonny/view.php/projects/php_ole/
-Source3:	php_ole-%{oleversion}.tar.bz2
 Requires:	apache-mod_php
-Requires:   apache-mod_socache_shmcb
+Requires:	apache-mod_socache_shmcb
 Requires:	php-ldap
 Requires:	php-imap
 Requires:	php-mbstring
 Requires:	php-mysql
-Requires:	php-xml 
+Requires:	php-xml
 Requires:	php-gd
 Requires:	php-snmp
 Requires:	php-iconv
@@ -28,7 +26,7 @@ Requires:	php-cups
 Requires:	fping
 Requires:	imagemagick
 Requires:	smbldap-tools
-BuildArch: 	noarch
+BuildArch:	noarch
 
 %description
 GOsa is a combination of system-administrator and end-user web
@@ -37,50 +35,40 @@ Provided is access to posix, shadow, samba, proxy, fax, and kerberos
 accounts. It is able to manage the postfix/cyrus server combination
 and can write user adapted sieve scripts.
 
+2.8 adds a new default theme and template system, fixes PHP 7.4
+deprecation warnings, and ships the writeexcel helper that used to be
+a separate php_ole tarball.
+
 Access GOsa at http://localhost/gosa/
 
 %package schema
-Group: 		System/Configuration/Other
-Summary:        Schema Definitions for the GOSA package
-Requires:	openldap-servers openldap-clients
+Group:		System/Configuration/Other
+Summary:	Schema Definitions for the GOSA package
+Requires:	openldap-servers
+Requires:	openldap-clients
 
 %description schema
 Contains the Schema definition files for the GOSA admin package.
 
 %prep
-%setup -q -a 3
-find . -depth -name CVS -type d | xargs rm -rf
+%setup -q
 cp %{SOURCE2} .
-
-%build
 
 %install
 mkdir -p %{buildroot}%{_datadir}/%{name}
 
-# (sb) seems broken - bad path to includes
-sed -i 's|Excel/||g' include/php_writeexcel/class.excel.php
-# (sb) copy the missing includes from SOURCE3 and rename docs
-cp php_ole-%{oleversion}/*.php include/php_writeexcel
-for i in README HOMEPAGE LICENSE; do \
-  mv php_ole-%{oleversion}/$i $i.php_ole; \
+DIRS="ihtml plugins html include locale setup"
+for i in $DIRS; do
+	cp -a $i %{buildroot}%{_datadir}/%{name}/$i
 done
 
-DIRS="ihtml plugins html include locale"
-for i in $DIRS; do \
-  cp -ua $i %{buildroot}%{_datadir}/%{name}/$i ; \
-done
+find doc -type f -exec chmod a-x {} +
 
-# (sb) make rpmlint happier
-find doc -type f | xargs chmod -x
-
-# (sb) error during setup if this isn't found
 mkdir -p %{buildroot}%{_datadir}/%{name}/contrib
 cp -a contrib/gosa.conf %{buildroot}%{_datadir}/%{name}/contrib
 
-# (sb) used by smarty compile
 mkdir -p %{buildroot}/var/spool/gosa
 
-# Copy default config
 mkdir -p %{buildroot}%{_sysconfdir}/%{name}
 install -m 640 %{SOURCE1} %{buildroot}%{_sysconfdir}/%{name}/%{name}.conf
 mkdir -p %{buildroot}%{_webappconfdir}
@@ -95,17 +83,18 @@ Alias /gosa %{_datadir}/%{name}/html
 EOF
 
 mkdir -p %{buildroot}%{_datadir}/openldap/schema/%{name}
-mv contrib/openldap/*.schema %{buildroot}%{_datadir}/openldap/schema/%{name}
+cp -a contrib/openldap/*.schema %{buildroot}%{_datadir}/openldap/schema/%{name}/
 
 cat > %{buildroot}%{_datadir}/openldap/schema/%{name}/%{name}-core.schema <<EOF
-include %{_datadir}/openldap/schema/%{name}/goconfig.schema
 include %{_datadir}/openldap/schema/%{name}/gofax.schema
 include %{_datadir}/openldap/schema/%{name}/gofon.schema
 include %{_datadir}/openldap/schema/%{name}/gosystem.schema
 include %{_datadir}/openldap/schema/%{name}/goserver.schema
 include %{_datadir}/openldap/schema/%{name}/goto.schema
-include %{_datadir}/openldap/schema/%{name}/gosa+samba3.schema
-include %{_datadir}/openldap/schema/%{name}/pureftpd.schema
+include %{_datadir}/openldap/schema/%{name}/gosa-samba3.schema
+include %{_datadir}/openldap/schema/%{name}/goto-mime.schema
+include %{_datadir}/openldap/schema/%{name}/sudo.schema
+include %{_datadir}/openldap/schema/%{name}/trust.schema
 EOF
 
 cat > %{buildroot}%{_datadir}/openldap/schema/%{name}/example.ldif <<EOF
@@ -124,30 +113,18 @@ objectClass: organizationalRole
 cn: Manager
 description: Directory Manager
 
-# groups
 dn: ou=Group,dc=example,dc=com
 objectClass: organizationalUnit
 ou: Group
 description: Groups
-
-# users
-#dn: ou=People,dc=example,dc=com
-#objectClass: organizationalUnit
-#ou: People
-#description: Users
 EOF
 
 cat > %{buildroot}%{_datadir}/openldap/schema/%{name}/%{name}.ldif <<EOF
-# Sample GOsa ldif
-# username "admin", password "tester", group "administrators"
-
-# groups - may not be needed, in an fresh install I found I needed it
 dn: ou=groups,dc=example,dc=com
 objectClass: organizationalUnit
 ou: groups
 description: Groups
 
-# users - may not be needed, in a fresh install I found I needed it
 dn: ou=people,dc=example,dc=com
 objectClass: organizationalUnit
 ou: people
@@ -175,35 +152,15 @@ gidNumber: 999
 memberUid: admin
 EOF
 
-# (sb) rpmlint
-chmod +x contrib/scripts/*.pl
-
-
 %post schema
-grep -q "^include %{_datadir}/openldap/schema/%{name}/%{name}-core.schema" %{_sysconfdir}/openldap/schema/local.schema || echo "include %{_datadir}/openldap/schema/%{name}/%{name}-core.schema" >> /etc/openldap/schema/local.schema
-if [ -f /var/lock/subsys/ldap ]; then
-    /etc/rc.d/init.d/ldap restart 1>&2;
-fi
-
+grep -q "^include %{_datadir}/openldap/schema/%{name}/%{name}-core.schema" %{_sysconfdir}/openldap/schema/local.schema || echo "include %{_datadir}/openldap/schema/%{name}/%{name}-core.schema" >> %{_sysconfdir}/openldap/schema/local.schema
 
 %postun schema
-sed -i "s|^include %{_datadir}/openldap/schema/%{name}/%{name}-core.schema||" %{_sysconfdir}/openldap/schema/local.schema
-if [ "$1" = "0" ]; then
-    if [ -f /var/lock/subsys/ldap ]; then
-        /etc/rc.d/init.d/ldap restart 1>&2
-    fi
-fi
-
-%clean
+sed -i "\\|^include %{_datadir}/openldap/schema/%{name}/%{name}-core.schema|d" %{_sysconfdir}/openldap/schema/local.schema
 
 %files
-%doc AUTHORS README README.urpmi
-%doc Changelog COPYING INSTALL FAQ doc/* 
-#%doc contrib/altlinux contrib/fix_config.sh 
-#%doc contrib/mysql contrib/opensides contrib/patches 
-%doc contrib/scripts contrib/vacation_example.txt
-%doc *.php_ole
-
+%doc AUTHORS README.md README.ldap README.safemode README.urpmi
+%doc Changelog COPYING INSTALL FAQ.md doc/*
 %config(noreplace) %{_webappconfdir}/%{name}.conf
 %attr(0750, %{apacheuser}, %{apachegroup}) %dir /var/spool/%{name}
 %{_datadir}/%{name}
@@ -211,9 +168,6 @@ fi
 %attr(0640, root, %{apachegroup}) %config(noreplace) %{_sysconfdir}/%{name}/%{name}.conf
 
 %files schema
-%doc COPYING AUTHORS README README.urpmi
-%doc contrib/demo.ldif contrib/openldap/slapd.conf
+%doc COPYING AUTHORS README.md README.urpmi
 %dir %{_datadir}/openldap/schema/%{name}
 %{_datadir}/openldap/schema/%{name}/*
-
-
