@@ -22,7 +22,6 @@ Requires:	php-xml
 Requires:	php-gd
 Requires:	php-snmp
 Requires:	php-iconv
-Requires:	php-cups
 Requires:	fping
 Requires:	imagemagick
 Requires:	smbldap-tools
