@@ -24,7 +24,6 @@ Requires:	php-snmp
 Requires:	php-iconv
 Requires:	fping
 Requires:	imagemagick
-Requires:	smbldap-tools
 BuildArch:	noarch
 
 %description
